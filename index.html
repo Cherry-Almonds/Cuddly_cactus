@@ -1,14 +1,14 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Craps Pass Line - Martingale Simulator</title>
 <style>
-body{font-family:Segoe UI,system-ui,sans-serif;background:#12151a;color:#e6edf3;margin:0;padding:10px}
+html,body{height:100%}body{font-family:Segoe UI,system-ui,sans-serif;background:radial-gradient(circle at top,#172554,#12151a 55%);color:#e6edf3;margin:0;padding:8px;box-sizing:border-box;display:flex;flex-direction:column}
 .panel{background:#1b2028;border:1px solid #30363d;border-radius:10px;padding:10px;margin-bottom:8px}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:7px;width:90px}
 button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer}
 .cards{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.cards6{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.card{background:#11161d;border:1px solid #30363d;border-radius:8px;padding:8px}.card small{color:#9da7b3;font-weight:700;font-size:11px}.card div{font-size:20px;font-weight:700}
-.body{display:grid;grid-template-columns:4fr 1fr;gap:8px}canvas{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px}
+.card{background:#11161d;border:1px solid #30363d;border-radius:8px;padding:8px}.card small{color:#9da7b3;font-weight:700;font-size:11px}.card div{font-size:18px;font-weight:800;color:#58a6ff}
+.body{display:grid;grid-template-columns:1fr;gap:8px;flex:1;min-height:0}.body .panel{display:flex;flex-direction:column;min-height:0}canvas{flex:1;min-height:0}canvas{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px}
 #notes{white-space:pre-wrap;font-family:Consolas,monospace;font-size:12px;min-height:300px}
 @media(max-width:800px){.cards,.cards6{grid-template-columns:repeat(2,1fr)}.body{grid-template-columns:1fr}}
 </style></head><body>
@@ -20,12 +20,12 @@ button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px
 <button id="run">Run Simulation</button><button id="avg">Avg 1,000 Runs</button>
 <span id="status">Status: Ready</span><span style="margin-left:auto">Pass Line Win Rate: 49.29% | House Edge: 1.41%</span>
 </section>
-<section class="panel"><b>Live Telemetry (Sample Run)</b><div class="cards" id="live"></div></section>
+<section class="panel" id="banner" style="font-size:20px;font-weight:800"></section><div style="display:flex;height:18px;border-radius:999px;overflow:hidden;margin-bottom:8px"><div id="barWin" style="background:#2ea043;color:#fff;text-align:center;font-size:12px"></div><div id="barLose" style="background:#f85149;color:#fff;text-align:center;font-size:12px"></div></div><section class="panel" id="ladder"></section><section class="panel"><b>Live Telemetry (Sample Run)</b><div class="cards" id="live"></div></section>
 <section class="panel"><b>Run Averages & Outcomes</b><div class="cards6" id="avgCards"></div></section>
 <div class="body">
 <section class="panel"><b>Bankroll & Win/Loss Strip</b><canvas id="path" width="1000" height="420"></canvas>
 <b>Final Bankroll Distribution</b><canvas id="dist" width="1000" height="300"></canvas></section>
-<section class="panel"><b>Notes (Ended Above Start)</b><div id="notes"></div></section>
+
 </div>
 <script>
 const $=id=>document.getElementById(id), fmt=n=>"$"+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -34,12 +34,12 @@ function roll(){return Math.floor(Math.random()*6)+Math.floor(Math.random()*6)+2
 function passLine(){let c=roll();if(c==7||c==11)return true;if([2,3,12].includes(c))return false;while(true){let r=roll();if(r==c)return true;if(r==7)return false}}
 function sim(pool,bet,goal){let b=bet,g=0,w=0,l=0,ws=0,ls=0,mw=0,ml=0,peak=pool,hist=[pool],out=[];while(pool<goal&&pool>=b){g++;if(passLine()){pool+=b;w++;ws++;ls=0;mw=Math.max(mw,ws);peak=Math.max(peak,pool);b=bet;out.push(1)}else{pool-=b;l++;ls++;ws=0;ml=Math.max(ml,ls);b*=2;out.push(-1)}hist.push(pool)}return{pool,g,w,l,mw,ml,peak,hist,out,success:pool>=goal,next:b}}
 function axes(x,c,min,max,xlabel,ylabel){x.strokeStyle="#30363d";x.fillStyle="#9da7b3";x.font="13px Segoe UI";for(let i=0;i<=4;i++){let y=30+i*(c.height-70)/4;x.beginPath();x.moveTo(70,y);x.lineTo(c.width-20,y);x.stroke();x.fillText("$"+Math.round(max-(max-min)*i/4),5,y+4)}x.fillText(ylabel,5,16);x.fillText(xlabel,c.width-130,c.height-8)}
-function drawPath(hist,out,start){const c=$("path"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);let min=Math.min(...hist,start),max=Math.max(...hist,start);axes(x,c,min,max,"Games Played","Balance ($)");let X=i=>70+i/(hist.length-1||1)*(c.width-90),Y=v=>30+(max-v)/(max-min||1)*(c.height-110);
+function setup(c){let r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;let x=c.getContext("2d");x.scale(d,d);c._w=r.width;c._h=r.height;return x} function drawPath(hist,out,start){const c=$("path"),x=setup(c);c.width=c._w;c.height=c._h;x.clearRect(0,0,c.width,c.height);let min=Math.min(...hist,start),max=Math.max(...hist,start);axes(x,c,min,max,"Games Played","Balance ($)");let X=i=>70+i/(hist.length-1||1)*(c.width-90),Y=v=>30+(max-v)/(max-min||1)*(c.height-110);
 x.strokeStyle="#8b949e";x.setLineDash([6,6]);x.beginPath();x.moveTo(70,Y(start));x.lineTo(c.width-20,Y(start));x.stroke();x.setLineDash([]);
 x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();hist.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
 x.fillStyle="#e6edf3";x.fillText("— Pool Balance   - - Starting Pool",80,16);
 out.forEach((v,i)=>{x.fillStyle=v>0?"#2ea043":"#f85149";x.fillRect(X(i),v>0?c.height-55:c.height-35,Math.max(2,(c.width-90)/out.length),18)});x.fillStyle="#9da7b3";x.fillText("Win / Loss",5,c.height-38)}
-function drawDist(finals,start,goal){const c=$("dist"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);let min=Math.min(...finals),max=Math.max(...finals,goal);axes(x,c,min,max,"Final Bankroll ($)","Runs");
+function drawDist(finals,start,goal){const c=$("dist"),x=setup(c);c.width=c._w;c.height=c._h;x.clearRect(0,0,c.width,c.height);let min=Math.min(...finals),max=Math.max(...finals,goal);axes(x,c,min,max,"Final Bankroll ($)","Runs");
 let bins=24,counts=Array(bins).fill(0);finals.forEach(v=>counts[Math.min(bins-1,Math.floor((v-min)/(max-min||1)*bins))]++);let peak=Math.max(...counts);
 counts.forEach((n,i)=>{let w=(c.width-90)/bins,h=n/peak*(c.height-90);x.fillStyle="#3b82f6";x.fillRect(70+i*w+2,c.height-40-h,w-4,h);x.fillStyle="#e6edf3";if(n)x.fillText(n,70+i*w+4,c.height-45-h)});
 let mark=(v,label,color)=>{let px=70+(v-min)/(max-min||1)*(c.width-90);x.strokeStyle=color;x.beginPath();x.moveTo(px,25);x.lineTo(px,c.height-40);x.stroke();x.fillStyle=color;x.fillText(label,px+3,20)};
@@ -48,9 +48,16 @@ function run(){let pool=+$("pool").value,bet=+$("bet").value,goal=+$("goal").val
 let finals=[],succ=0,above=0,below=0,sumG=0,sumMW=0,sumML=0,first=null,notes=[];
 for(let i=0;i<runs;i++){let r=sim(pool,bet,goal);if(!first)first=r;finals.push(r.pool);succ+=r.success;above+=r.pool>pool;below+=r.pool<pool;sumG+=r.g;sumMW+=r.mw;sumML+=r.ml;if(r.pool>pool&&notes.length<20)notes.push(`Run #${i+1}: +${fmt(r.pool-pool)} (${fmt(r.pool)} vs ${fmt(pool)}, peak ${fmt(r.peak)}) | ${r.g}g | W/L ${r.mw}/${r.ml}`)}
 let avg=finals.reduce((a,b)=>a+b,0)/runs;finals.sort((a,b)=>a-b);
-cards($("live"),[["CURRENT POOL",fmt(first.pool)],["SESSION MAX POOL",fmt(first.peak)],["NEXT BET",fmt(first.next)],["GAMES PLAYED",first.g],["RUN LONGEST WIN",first.mw],["RUN LONGEST LOSE",first.ml],["WINS / LOSSES",first.w+" / "+first.l],["NET / FINAL",fmt(first.pool-pool)]]);
+cards($("live"),[["CURRENT POOL",fmt(first.pool)],["SESSION MAX POOL",fmt(first.peak)],["NEXT BET",fmt(first.next)],["GAMES PLAYED",first.g],["RUN LONGEST WIN",`<span style="color:#2ea043">${first.mw}</span>`],["RUN LONGEST LOSE",`<span style="color:#f85149">${first.ml}</span>`],["WINS / LOSSES",`<span style="color:#2ea043">${first.w}</span> / <span style="color:#f85149">${first.l}</span>`],["NET / FINAL",fmt(first.pool-pool)]]);
 cards($("avgCards"),[["RUNS COMPLETED",runs.toLocaleString()],["AVG FINAL POOL",fmt(avg)],["MEDIAN",fmt(finals[Math.floor(runs/2)])],["10TH / 90TH PCT",fmt(finals[Math.floor(runs*.1)])+" / "+fmt(finals[Math.floor(runs*.9)])],["AVG GAMES / STREAKS",(sumG/runs).toFixed(1)+" · W "+(sumMW/runs).toFixed(2)+" L "+(sumML/runs).toFixed(2)],["SUCCESS / ABOVE / BELOW",`${(succ/runs*100).toFixed(1)}% · ${above} / ${below}`]]);
-$("notes").textContent=notes.join("\n")||"None";$("status").textContent=`Status: Done ${runs.toLocaleString()} runs, success ${(succ/runs*100).toFixed(2)}%, net EV ${fmt(avg-pool)}`;
+$("status").textContent=`Status: Done ${runs.toLocaleString()} runs, success ${(succ/runs*100).toFixed(2)}%, net EV ${fmt(avg-pool)}`;
+let bustAbove=finals.filter(v=>v>pool&&v<goal).length;
+$("banner").innerHTML=`<span style="color:#2ea043">Goal ${(succ/runs*100).toFixed(1)}%</span> · <span style="color:#f85149">Bust ${((runs-succ)/runs*100).toFixed(1)}%</span> · Median ${fmt(finals[Math.floor(runs/2)])} · Net EV <span style="color:${avg>=pool?"#2ea043":"#f85149"}">${fmt(avg-pool)}</span> · Above start but pool &lt; next bet: ${bustAbove} (${(bustAbove/runs*100).toFixed(1)}%)`;
+$("barWin").style.width=(succ/runs*100)+"%";$("barWin").textContent=(succ/runs*100).toFixed(1)+"% wins";
+$("barLose").style.width=((runs-succ)/runs*100)+"%";$("barLose").textContent=((runs-succ)/runs*100).toFixed(1)+"% losses";
+let ladder=[],b=bet;while(b<=pool*2&&ladder.length<10){ladder.push(`<span style="color:${b>pool?"#f85149":"#f59e0b"}">${fmt(b)}</span>`);b*=2}
+let streak=Math.floor(Math.log2(pool/bet))+1;
+$("ladder").innerHTML=`<b>Bet ladder:</b> ${ladder.join(" → ")} &nbsp; <b>Risk:</b> ${streak} straight losses busts pool · probability ${(Math.pow(0.5071,streak)*100).toFixed(2)}% per sequence`;
 drawPath(first.hist,first.out,pool);drawDist(finals,pool,goal)}
 $("run").onclick=run;$("avg").onclick=()=>{$("runs").value=1000;run()};run();
 </script></body></html>
