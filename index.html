@@ -14,18 +14,21 @@ button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px
 </style></head><body>
 <section class="panel controls">
 <label>Starting Pool ($) <input id="pool" type="number" value="2000"></label>
-<label>Base Bet ($) <input id="bet" type="number" value="15"></label>
+<label>Base Bet ($) <input id="bet" type="number" value="15" min="15"></label>
 <label>Target Goal ($) <input id="goal" type="number" value="2100"></label>
 <label>Runs <input id="runs" type="number" value="1000"></label><label>Mode <select id="mode"><option value="goal">Goal</option><option value="infinite">Infinite</option></select></label>
 <button id="run">Run Simulation</button><button id="avg">Avg 1,000 Runs</button>
 <span id="status">Status: Ready</span><span style="margin-left:auto">Pass Line Win Rate: 49.29% | House Edge: 1.41%</span>
 </section>
-<section class="panel" id="banner" style="font-size:20px;font-weight:800"></section><div style="display:flex;height:18px;border-radius:999px;overflow:hidden;margin-bottom:8px"><div id="barWin" style="background:#2ea043;color:#fff;text-align:center;font-size:12px"></div><div id="barLose" style="background:#f85149;color:#fff;text-align:center;font-size:12px"></div></div>
+<div class="panel"><button onclick="showTab('results')">Results</button> <button onclick="showTab('prob')">Probability</button> <button onclick="showTab('heat')">Heatmap</button></div>
+<div id="tab-prob" style="display:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><section class="panel"><b>Cumulative Wins %</b><canvas id="cum"></canvas></section><section class="panel"><b>Goal Win Probability</b><canvas id="goalProb"></canvas></section></div></div>
+<div id="tab-heat" style="display:none"><section class="panel"><b>Heatmap: Pool/Base Ratio vs Goal Increase, color = Win %</b><canvas id="heat"></canvas></section></div>
+<div id="tab-results"><section class="panel" id="banner" style="font-size:20px;font-weight:800"></section><div style="display:flex;height:18px;border-radius:999px;overflow:hidden;margin-bottom:8px"><div id="barWin" style="background:#2ea043;color:#fff;text-align:center;font-size:12px"></div><div id="barLose" style="background:#f85149;color:#fff;text-align:center;font-size:12px"></div></div>
 <section class="panel"><b>Run Averages & Outcomes</b><div class="cards6" id="avgCards"></div></section>
 <div class="body">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:0"><section class="panel"><b>Bankroll & Win/Loss Strip</b><canvas id="path" width="1000" height="420"></canvas></section><section class="panel"><b>Final Bankroll Distribution</b><canvas id="dist" width="1000" height="420"></canvas></section></div>
 
-</div>
+</div></div>
 <script>
 const $=id=>document.getElementById(id), fmt=n=>"$"+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function cards(el,items){el.innerHTML=items.map(([k,v])=>`<div class="card"><small>${k}</small><div>${v}</div></div>`).join("")}
@@ -69,17 +72,35 @@ mark(start,"Start","#f59e0b");mark(goal,"Goal","#2ea043");mark(finals[Math.floor
 x.fillStyle="#9da7b3";[min,start,isFinite(goal)?goal:max,max].forEach(v=>{let s="$"+Math.round(v);x.fillText(s,X(v)-x.measureText(s).width/2,H-26)});
 x.fillText("Final Bankroll ($)",L+pw/2-52,H-8)}
 
+
+function showTab(id){["results","prob","heat"].forEach(k=>$("tab-"+k).style.display=k===id?"block":"none");if(id!=="results")run()}
+function lineChart(id,pts,xlabel,ylabel){const c=$(id),{x,W,H}=setup(c);const L=52,R=16,T=24,B=44,pw=W-L-R,ph=H-T-B;let minY=Math.min(...pts.map(p=>p[1]),0),maxY=Math.max(...pts.map(p=>p[1]),100);let minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0]));
+const X=v=>L+(v-minX)/((maxX-minX)||1)*pw,Y=v=>T+(maxY-v)/((maxY-minY)||1)*ph;x.font="12px Segoe UI";x.fillStyle="#9da7b3";x.strokeStyle="#30363d";
+for(let i=0;i<=4;i++){let v=minY+(maxY-minY)*i/4,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText(Math.round(v)+"%",14,y+4)}
+x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.lineWidth=1;
+x.fillStyle="#9da7b3";x.fillText(xlabel,L+pw/2-40,H-8);x.fillText(ylabel,6,16);x.fillText(minX,L,H-24);x.fillText(maxX,L+pw-30,H-24)}
+function heatmap(pool,bet){const c=$("heat"),{x,W,H}=setup(c);const ratios=[50,100,133,200,300],goals=[50,100,200,300,500];const L=90,T=36,cw=(W-L-20)/goals.length,ch=(H-T-50)/ratios.length;x.font="12px Segoe UI";
+goals.forEach((g,i)=>{x.fillStyle="#9da7b3";x.fillText("+$"+g,L+i*cw+8,24)});
+ratios.forEach((r,j)=>{x.fillStyle="#9da7b3";x.fillText(r+"x base",10,T+j*ch+ch/2);
+goals.forEach((g,i)=>{let wins=0,N=200;for(let k=0;k<N;k++)wins+=sim(r*bet,bet,r*bet+g).success;let pct=wins/N*100;
+x.fillStyle=pct>=60?"#2ea043":pct>=40?"#f59e0b":"#f85149";x.fillRect(L+i*cw+2,T+j*ch+2,cw-4,ch-4);
+x.fillStyle="#fff";x.fillText(pct.toFixed(0)+"%",L+i*cw+cw/2-14,T+j*ch+ch/2+4)})});
+x.fillStyle="#9da7b3";x.fillText("Goal increase →",L,H-10)}
 function run(){let pool=+$("pool").value,bet=+$("bet").value,runs=+$("runs").value;if($("mode").value!=="infinite"&&+$("goal").value<=pool)$("goal").value=pool+100;let goal=$("mode").value==="infinite"?Infinity:+$("goal").value;
-let finals=[],succ=0,above=0,below=0,sumG=0,sumMW=0,sumML=0,first=null,notes=[];
-for(let i=0;i<runs;i++){let r=sim(pool,bet,goal);if(!first)first=r;finals.push(r.pool);succ+=r.success;above+=r.pool>pool;below+=r.pool<pool;sumG+=r.g;sumMW+=r.mw;sumML+=r.ml;if(r.pool>pool&&notes.length<20)notes.push(`Run #${i+1}: +${fmt(r.pool-pool)} (${fmt(r.pool)} vs ${fmt(pool)}, peak ${fmt(r.peak)}) | ${r.g}g | W/L ${r.mw}/${r.ml}`)}
+let finals=[],succ=0,above=0,below=0,sumG=0,sumMW=0,sumML=0,first=null,notes=[],games=[],cum=[];
+for(let i=0;i<runs;i++){let r=sim(pool,bet,goal);if(!first)first=r;finals.push(r.pool);succ+=r.success;above+=r.pool>pool;below+=r.pool<pool;sumG+=r.g;games.push(r.g);cum.push([i+1,succ/(i+1)*100]);sumMW+=r.mw;sumML+=r.ml;if(r.pool>pool&&notes.length<20)notes.push(`Run #${i+1}: +${fmt(r.pool-pool)} (${fmt(r.pool)} vs ${fmt(pool)}, peak ${fmt(r.peak)}) | ${r.g}g | W/L ${r.mw}/${r.ml}`)}
 let avg=finals.reduce((a,b)=>a+b,0)/runs;finals.sort((a,b)=>a-b);
-cards($("avgCards"),[["RUNS COMPLETED",runs.toLocaleString()],["AVG FINAL POOL",fmt(avg)],["MEDIAN",fmt(finals[Math.floor(runs/2)])],["10TH / 90TH PCT",fmt(finals[Math.floor(runs*.1)])+" / "+fmt(finals[Math.floor(runs*.9)])],["AVG GAMES / STREAKS",(sumG/runs).toFixed(1)+" · W "+(sumMW/runs).toFixed(2)+" L "+(sumML/runs).toFixed(2)],["SUCCESS / ABOVE / BELOW",`${(succ/runs*100).toFixed(1)}% · ${above} / ${below}`]]);
+let sd=Math.sqrt(finals.reduce((a,v)=>a+(v-avg)**2,0)/runs),ci=1.96*Math.sqrt((succ/runs)*(1-succ/runs)/runs)*100;games.sort((a,b)=>a-b);
+cards($("avgCards"),[["WINS ± CI",`${(succ/runs*100).toFixed(1)}% ± ${ci.toFixed(1)}%`],["EV / SESSION",fmt(avg-pool)],["EV / BET",fmt((avg-pool)/Math.max(1,sumG/runs))],["MEAN / MEDIAN / SD",`${fmt(avg)} / ${fmt(finals[Math.floor(runs/2)])} / ${fmt(sd)}`],["GAMES AVG/MED/LONG",`${(sumG/runs).toFixed(1)} / ${games[Math.floor(runs/2)]} / ${games[runs-1]}`],["ENDED ABOVE / BELOW",`${above} / ${below}`]]);
 $("status").textContent=`Status: Done ${runs.toLocaleString()} runs, success ${(succ/runs*100).toFixed(2)}%, net EV ${fmt(avg-pool)}`;
 let bustAbove=finals.filter(v=>v>pool&&v<goal).length;
 $("banner").innerHTML=`<span style="color:#2ea043">Wins ${succ} / ${runs} (${(succ/runs*100).toFixed(1)}%)</span> · <span style="color:#f59e0b">Ended Above Start ${above} / ${runs} (${(above/runs*100).toFixed(1)}%)</span> · Median Net ${fmt(finals[Math.floor(runs/2)])} / ${fmt(avg-pool)}<br>`+`<span style="color:#2ea043">Goal ${(succ/runs*100).toFixed(1)}%</span> · <span style="color:#f85149">Bust ${((runs-succ)/runs*100).toFixed(1)}%</span> · Median ${fmt(finals[Math.floor(runs/2)])} · Net EV <span style="color:${avg>=pool?"#2ea043":"#f85149"}">${fmt(avg-pool)}</span> · Above start but pool &lt; next bet: ${bustAbove} (${(bustAbove/runs*100).toFixed(1)}%)`;
 $("barWin").style.width=(succ/runs*100)+"%";$("barWin").textContent=(succ/runs*100).toFixed(1)+"% wins";
 $("barLose").style.width=((runs-succ)/runs*100)+"%";$("barLose").textContent=((runs-succ)/runs*100).toFixed(1)+"% losses";
 
-drawPath(first.hist,first.out,pool,goal);drawDist(finals,pool,goal)}
+drawPath(first.hist,first.out,pool,goal);drawDist(finals,pool,goal);
+lineChart("cum",cum,"Runs","Win %");
+let gp=[50,100,150,200,300,500].map(g=>{let w=0,N=300;for(let k=0;k<N;k++)w+=sim(pool,bet,pool+g).success;return[g,w/N*100]});
+lineChart("goalProb",gp,"Goal Increase ($)","Win %");heatmap(pool,bet)}
 $("run").onclick=run;$("avg").onclick=()=>{$("runs").value=1000;run()};run();
 </script></body></html>
