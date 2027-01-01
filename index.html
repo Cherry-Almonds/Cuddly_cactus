@@ -603,24 +603,6 @@
       document.getElementById("legendFailure").textContent =
         `Failure: ${failures.toLocaleString()} (${failureRate.toFixed(1)}%)`;
 
-      // Update sample log table
-      const tbody = document.getElementById("sampleLogBody");
-      tbody.innerHTML = sampleRuns
-        .map(
-          (row) => `
-          <tr>
-            <td>#${row.run}</td>
-            <td>
-              <span class="badge ${row.success ? "badge-success" : "badge-failure"}">
-                ${row.success ? "Success" : "Failure"}
-              </span>
-            </td>
-            <td>${row.rounds.toLocaleString()}</td>
-            <td>${formatCurrency(row.finalBankroll)}</td>
-          </tr>
-        `
-        )
-        .join("");
 
       drawLine("pathChart", firstHistory, bankrollInput);
       drawHist("distChart", finals);
