@@ -13,14 +13,14 @@ button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px
 @media(max-width:800px){.cards,.cards6{grid-template-columns:repeat(2,1fr)}.body{grid-template-columns:1fr}}
 </style></head><body>
 <section class="panel controls">
-<label>Starting Pool ($) <input id="pool" type="number" value="3000"></label>
-<label>Base Bet ($) <input id="bet" type="number" value="15"></label>
-<label>Target Goal ($) <input id="goal" type="number" value="3200"></label>
+<label>Starting Pool ($) <input id="pool" type="number" value="1000"></label>
+<label>Base Bet ($) <input id="bet" type="number" value="10"></label>
+<label>Target Goal ($) <input id="goal" type="number" value="1100"></label>
 <label>Runs <input id="runs" type="number" value="1000"></label><label>Mode <select id="mode"><option value="goal">Goal</option><option value="infinite">Infinite</option></select></label>
 <button id="run">Run Simulation</button><button id="avg">Avg 1,000 Runs</button>
 <span id="status">Status: Ready</span><span style="margin-left:auto">Pass Line Win Rate: 49.29% | House Edge: 1.41%</span>
 </section>
-<section class="panel" id="banner" style="font-size:20px;font-weight:800"></section><div style="display:flex;height:18px;border-radius:999px;overflow:hidden;margin-bottom:8px"><div id="barWin" style="background:#2ea043;color:#fff;text-align:center;font-size:12px"></div><div id="barLose" style="background:#f85149;color:#fff;text-align:center;font-size:12px"></div></div><section class="panel"><b>Live Telemetry (Sample Run)</b><div class="cards" id="live"></div></section>
+<section class="panel" id="banner" style="font-size:20px;font-weight:800"></section><div style="display:flex;height:18px;border-radius:999px;overflow:hidden;margin-bottom:8px"><div id="barWin" style="background:#2ea043;color:#fff;text-align:center;font-size:12px"></div><div id="barLose" style="background:#f85149;color:#fff;text-align:center;font-size:12px"></div></div>
 <section class="panel"><b>Run Averages & Outcomes</b><div class="cards6" id="avgCards"></div></section>
 <div class="body">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:0"><section class="panel"><b>Bankroll & Win/Loss Strip</b><canvas id="path" width="1000" height="420"></canvas></section><section class="panel"><b>Final Bankroll Distribution</b><canvas id="dist" width="1000" height="420"></canvas></section></div>
@@ -69,11 +69,10 @@ mark(start,"Start","#f59e0b");mark(goal,"Goal","#2ea043");mark(finals[Math.floor
 x.fillStyle="#9da7b3";[min,start,isFinite(goal)?goal:max,max].forEach(v=>{let s="$"+Math.round(v);x.fillText(s,X(v)-x.measureText(s).width/2,H-26)});
 x.fillText("Final Bankroll ($)",L+pw/2-52,H-8)}
 
-function run(){let pool=+$("pool").value,bet=+$("bet").value,goal=$("mode").value==="infinite"?Infinity:+$("goal").value,runs=+$("runs").value;
+function run(){let pool=+$("pool").value,bet=+$("bet").value,runs=+$("runs").value;if($("mode").value!=="infinite"&&+$("goal").value<=pool)$("goal").value=pool+100;let goal=$("mode").value==="infinite"?Infinity:+$("goal").value;
 let finals=[],succ=0,above=0,below=0,sumG=0,sumMW=0,sumML=0,first=null,notes=[];
 for(let i=0;i<runs;i++){let r=sim(pool,bet,goal);if(!first)first=r;finals.push(r.pool);succ+=r.success;above+=r.pool>pool;below+=r.pool<pool;sumG+=r.g;sumMW+=r.mw;sumML+=r.ml;if(r.pool>pool&&notes.length<20)notes.push(`Run #${i+1}: +${fmt(r.pool-pool)} (${fmt(r.pool)} vs ${fmt(pool)}, peak ${fmt(r.peak)}) | ${r.g}g | W/L ${r.mw}/${r.ml}`)}
 let avg=finals.reduce((a,b)=>a+b,0)/runs;finals.sort((a,b)=>a-b);
-cards($("live"),[["CURRENT POOL",fmt(first.pool)],["SESSION MAX POOL",fmt(first.peak)],["NEXT BET",fmt(first.next)],["GAMES PLAYED",first.g],["RUN LONGEST WIN",`<span style="color:#2ea043">${first.mw}</span>`],["RUN LONGEST LOSE",`<span style="color:#f85149">${first.ml}</span>`],["WINS / LOSSES",`<span style="color:#2ea043">${first.w}</span> / <span style="color:#f85149">${first.l}</span>`],["NET / FINAL",fmt(first.pool-pool)]]);
 cards($("avgCards"),[["RUNS COMPLETED",runs.toLocaleString()],["AVG FINAL POOL",fmt(avg)],["MEDIAN",fmt(finals[Math.floor(runs/2)])],["10TH / 90TH PCT",fmt(finals[Math.floor(runs*.1)])+" / "+fmt(finals[Math.floor(runs*.9)])],["AVG GAMES / STREAKS",(sumG/runs).toFixed(1)+" · W "+(sumMW/runs).toFixed(2)+" L "+(sumML/runs).toFixed(2)],["SUCCESS / ABOVE / BELOW",`${(succ/runs*100).toFixed(1)}% · ${above} / ${below}`]]);
 $("status").textContent=`Status: Done ${runs.toLocaleString()} runs, success ${(succ/runs*100).toFixed(2)}%, net EV ${fmt(avg-pool)}`;
 let bustAbove=finals.filter(v=>v>pool&&v<goal).length;
