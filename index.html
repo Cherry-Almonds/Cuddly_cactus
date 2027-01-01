@@ -21,12 +21,12 @@ button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px
 <span id="status">Status: Ready</span><span style="margin-left:auto">Pass Line Win Rate: 49.29% | House Edge: 1.41%</span>
 </section>
 <div class="panel"><button onclick="showTab('results')">Results</button> <button onclick="showTab('prob')">Probability</button> <button onclick="showTab('heat')">Heatmap</button></div>
-<div id="tab-prob" style="display:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><section class="panel"><b>Cumulative Wins %</b><canvas id="cum"></canvas></section><section class="panel"><b>Goal Win Probability</b><canvas id="goalProb"></canvas></section></div></div>
-<div id="tab-heat" style="display:none"><section class="panel"><b>Heatmap: Pool/Base Ratio vs Goal Increase, color = Win %</b><canvas id="heat"></canvas></section></div>
+<div id="tab-prob" style="display:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><section class="panel"><b>Cumulative Wins %</b><div>Running win rate as runs increase; flattening means estimate is stabilizing.</div><canvas id="cum"></canvas></section><section class="panel"><b>Goal Win Probability</b><div>Higher goal increase lowers chance of reaching goal before bust.</div><canvas id="goalProb"></canvas></section></div></div>
+<div id="tab-heat" style="display:none"><section class="panel"><b>Heatmap: Pool/Base Ratio vs Goal Increase</b><div>Each cell is win % for that pool size and goal; green higher, red lower.</div><canvas id="heat" style="max-width:760px;height:360px;margin:auto;display:block"></canvas></section></div>
 <div id="tab-results"><section class="panel" id="banner" style="font-size:20px;font-weight:800"></section><div style="display:flex;height:18px;border-radius:999px;overflow:hidden;margin-bottom:8px"><div id="barWin" style="background:#2ea043;color:#fff;text-align:center;font-size:12px"></div><div id="barLose" style="background:#f85149;color:#fff;text-align:center;font-size:12px"></div></div>
 <section class="panel"><b>Run Averages & Outcomes</b><div class="cards6" id="avgCards"></div></section>
 <div class="body">
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:0"><section class="panel"><b>Bankroll & Win/Loss Strip</b><canvas id="path" width="1000" height="420"></canvas></section><section class="panel"><b>Final Bankroll Distribution</b><canvas id="dist" width="1000" height="420"></canvas></section></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:0"><section class="panel"><b>Bankroll & Win/Loss Strip</b><div>One sample session: line is pool over games, green/red strip is win/loss each game.</div><canvas id="path" width="1000" height="420"></canvas></section><section class="panel"><b>Final Bankroll Distribution</b><div>How sessions ended: red below start, amber above start, green goal reached.</div><canvas id="dist" width="1000" height="420"></canvas></section></div>
 
 </div></div>
 <script>
