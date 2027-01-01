@@ -8,7 +8,7 @@ input{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6p
 button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer}
 .cards{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.cards6{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .card{background:#11161d;border:1px solid #30363d;border-radius:8px;padding:8px}.card small{color:#9da7b3;font-weight:700;font-size:11px}.card div{font-size:18px;font-weight:800;color:#58a6ff}
-.body{display:grid;grid-template-columns:1fr;gap:8px;flex:1;min-height:0}.body .panel{display:flex;flex-direction:column;min-height:0}canvas{flex:1;min-height:0;padding-bottom:24px;box-sizing:border-box}canvas{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px}
+.body{display:grid;grid-template-columns:1fr;gap:8px;flex:1;min-height:0}.body .panel{display:flex;flex-direction:column;min-height:0}canvas{flex:1;min-height:260px}canvas{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px}
 #notes{white-space:pre-wrap;font-family:Consolas,monospace;font-size:12px;min-height:300px}
 @media(max-width:800px){.cards,.cards6{grid-template-columns:repeat(2,1fr)}.body{grid-template-columns:1fr}}
 </style></head><body>
@@ -32,17 +32,43 @@ function cards(el,items){el.innerHTML=items.map(([k,v])=>`<div class="card"><sma
 function roll(){return Math.floor(Math.random()*6)+Math.floor(Math.random()*6)+2}
 function passLine(){let c=roll();if(c==7||c==11)return true;if([2,3,12].includes(c))return false;while(true){let r=roll();if(r==c)return true;if(r==7)return false}}
 function sim(pool,bet,goal){let b=bet,g=0,w=0,l=0,ws=0,ls=0,mw=0,ml=0,peak=pool,hist=[pool],out=[];while(pool<goal&&pool>=b){g++;if(passLine()){pool+=b;w++;ws++;ls=0;mw=Math.max(mw,ws);peak=Math.max(peak,pool);b=bet;out.push(1)}else{pool-=b;l++;ls++;ws=0;ml=Math.max(ml,ls);b*=2;out.push(-1)}hist.push(pool)}return{pool,g,w,l,mw,ml,peak,hist,out,success:pool>=goal,next:b}}
-function axes(x,c,min,max,xlabel,ylabel){x.strokeStyle="#30363d";x.fillStyle="#9da7b3";x.font="13px Segoe UI";for(let i=0;i<=4;i++){let y=30+i*(c.height-70)/4;x.beginPath();x.moveTo(70,y);x.lineTo(c.width-20,y);x.stroke();x.fillText("$"+Math.round(max-(max-min)*i/4),5,y+4)}x.fillText(ylabel,5,16);x.fillText(xlabel,c.width-130,c.height-8)}
-function setup(c){let r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;let x=c.getContext("2d");x.scale(d,d);c._w=r.width;c._h=r.height;return x} function drawPath(hist,out,start){const c=$("path"),x=setup(c);x.clearRect(0,0,c.width,c.height);let min=Math.min(...hist,start),max=Math.max(...hist,start);axes(x,c,min,max,"Games Played","Balance ($)");let X=i=>70+i/(hist.length-1||1)*(c.width-90),Y=v=>30+(max-v)/(max-min||1)*(c.height-110);
-x.strokeStyle="#8b949e";x.setLineDash([6,6]);x.beginPath();x.moveTo(70,Y(start));x.lineTo(c.width-20,Y(start));x.stroke();x.setLineDash([]);
-x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();hist.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
-x.fillStyle="#e6edf3";x.fillText("— Pool Balance   - - Starting Pool",80,16);
-out.forEach((v,i)=>{x.fillStyle=v>0?"#2ea043":"#f85149";x.fillRect(X(i),v>0?c.height-185:c.height-35,Math.max(2,(c.width-90)/out.length),18)});x.fillStyle="#9da7b3";x.fillText("Win / Loss",5,c.height-38);x.fillStyle="#9da7b3";[0,Math.floor(out.length/2),out.length].forEach(n=>x.fillText(n,X(n),c.height-18))}
-function drawDist(finals,start,goal){const c=$("dist"),x=setup(c);x.clearRect(0,0,c.width,c.height);let min=Math.min(...finals),max=Math.max(...finals,goal);axes(x,c,min,max,"Final Bankroll ($)","Runs");
-let bins=24,counts=Array(bins).fill(0);finals.forEach(v=>counts[Math.min(bins-1,Math.floor((v-min)/(max-min||1)*bins))]++);let peak=Math.max(...counts);
-counts.forEach((n,i)=>{let w=(c.width-90)/bins,h=n/peak*(c.height-90);x.fillStyle="#3b82f6";x.fillRect(70+i*w+2,c.height-40-h,w-4,h);x.fillStyle="#e6edf3";if(n)x.fillText(n,70+i*w+4,c.height-45-h)});
-let mark=(v,label,color)=>{let px=70+(v-min)/(max-min||1)*(c.width-90);x.strokeStyle=color;x.beginPath();x.moveTo(px,25);x.lineTo(px,c.height-40);x.stroke();x.fillStyle=color;x.fillText(label,px+3,20)};
-finals.sort((a,b)=>a-b);mark(start,"Start","#f59e0b");mark(goal,"Goal","#2ea043");mark(finals[Math.floor(finals.length/2)],"Median","#e6edf3")}
+
+function setup(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1,W=Math.max(300,r.width),H=Math.max(260,r.height);c.width=W*d;c.height=H*d;const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);return{x,W,H}}
+function drawPath(hist,out,start,goal){const c=$("path"),{x,W,H}=setup(c);const L=64,R=16,T=28,B=64,pw=W-L-R,ph=H-T-B-34;
+let vals=[...hist,start];if(isFinite(goal))vals.push(goal);let min=Math.min(...vals),max=Math.max(...vals);if(min===max){min-=10;max+=10}
+const X=i=>L+(hist.length<=1?0:i/(hist.length-1))*pw, Y=v=>T+(max-v)/(max-min)*ph;
+x.font="12px Segoe UI";x.fillStyle="#9da7b3";x.strokeStyle="#30363d";
+for(let i=0;i<=4;i++){let v=min+(max-min)*i/4,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText("$"+Math.round(v),6,y+4)}
+x.fillText("Balance ($)",6,16);x.fillStyle="#e6edf3";x.fillText("— Pool Balance  - - Starting Pool",L,16);
+x.strokeStyle="#8b949e";x.setLineDash([6,6]);x.beginPath();x.moveTo(L,Y(start));x.lineTo(L+pw,Y(start));x.stroke();x.setLineDash([]);
+if(isFinite(goal)){x.strokeStyle="#2ea043";x.beginPath();x.moveTo(L,Y(goal));x.lineTo(L+pw,Y(goal));x.stroke();x.fillStyle="#2ea043";x.fillText("Goal",L+pw-34,Y(goal)-4)}
+x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();hist.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();x.lineWidth=1;
+// win/loss strip aligned: outcome i is game i+1, point hist[i+1]
+const sy=T+ph+10,cell=pw/Math.max(1,out.length);
+x.fillStyle="#9da7b3";x.fillText("W/L",24,sy+13);
+out.forEach((v,i)=>{x.fillStyle=v>0?"#2ea043":"#f85149";x.fillRect(X(i+1)-cell/2,v>0?sy:sy+9,Math.max(1,cell-1),8)});
+// x ticks games played
+x.fillStyle="#9da7b3";[0,Math.floor(out.length/2),out.length].forEach(n=>{let label=String(n);x.fillText(label,X(n)-x.measureText(label).width/2,H-22)});
+x.fillText("Games Played",L+pw/2-36,H-6)}
+function drawDist(finalsIn,start,goal){const c=$("dist"),{x,W,H}=setup(c);const finals=[...finalsIn].sort((a,b)=>a-b);
+const L=52,R=16,T=30,B=52,pw=W-L-R,ph=H-T-B;
+let min=Math.min(...finals,start),max=Math.max(...finals,start);if(isFinite(goal))max=Math.max(max,goal);if(min===max){min-=10;max+=10}
+const bins=20,counts=Array(bins).fill(0),binW=(max-min)/bins;
+finals.forEach(v=>{let i=Math.floor((v-min)/binW);if(i>=bins)i=bins-1;if(i<0)i=0;counts[i]++});
+const peak=Math.max(...counts,1),X=v=>L+(v-min)/(max-min)*pw,Y=n=>T+ph-(n/peak)*ph;
+x.font="12px Segoe UI";x.fillStyle="#9da7b3";x.strokeStyle="#30363d";
+for(let i=0;i<=4;i++){let n=Math.round(peak*i/4),y=Y(n);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText(String(n),18,y+4)}
+x.fillText("Runs",6,16);
+counts.forEach((n,i)=>{let lo=min+i*binW,hi=lo+binW,x0=X(lo),x1=X(hi),y=Y(n);
+x.fillStyle=hi<=start?"#f85149":(isFinite(goal)&&lo>=goal?"#2ea043":"#f59e0b");
+x.fillRect(x0+1,y,Math.max(1,x1-x0-2),T+ph-y);
+if(n){x.fillStyle="#e6edf3";x.fillText(String(n),x0+2,y-3)}});
+const mark=(v,label,color)=>{if(!isFinite(v))return;let px=X(v);x.strokeStyle=color;x.beginPath();x.moveTo(px,T-6);x.lineTo(px,T+ph);x.stroke();x.fillStyle=color;x.fillText(label,Math.min(px+3,L+pw-42),18)};
+mark(start,"Start","#f59e0b");mark(goal,"Goal","#2ea043");mark(finals[Math.floor(finals.length/2)],"Median","#e6edf3");
+// x ticks dollars
+x.fillStyle="#9da7b3";[min,start,isFinite(goal)?goal:max,max].forEach(v=>{let s="$"+Math.round(v);x.fillText(s,X(v)-x.measureText(s).width/2,H-26)});
+x.fillText("Final Bankroll ($)",L+pw/2-52,H-8)}
+
 function run(){let pool=+$("pool").value,bet=+$("bet").value,goal=$("mode").value==="infinite"?Infinity:+$("goal").value,runs=+$("runs").value;
 let finals=[],succ=0,above=0,below=0,sumG=0,sumMW=0,sumML=0,first=null,notes=[];
 for(let i=0;i<runs;i++){let r=sim(pool,bet,goal);if(!first)first=r;finals.push(r.pool);succ+=r.success;above+=r.pool>pool;below+=r.pool<pool;sumG+=r.g;sumMW+=r.mw;sumML+=r.ml;if(r.pool>pool&&notes.length<20)notes.push(`Run #${i+1}: +${fmt(r.pool-pool)} (${fmt(r.pool)} vs ${fmt(pool)}, peak ${fmt(r.peak)}) | ${r.g}g | W/L ${r.mw}/${r.ml}`)}
@@ -55,6 +81,6 @@ $("banner").innerHTML=`<span style="color:#2ea043">Wins ${succ} / ${runs} (${(su
 $("barWin").style.width=(succ/runs*100)+"%";$("barWin").textContent=(succ/runs*100).toFixed(1)+"% wins";
 $("barLose").style.width=((runs-succ)/runs*100)+"%";$("barLose").textContent=((runs-succ)/runs*100).toFixed(1)+"% losses";
 
-drawPath(first.hist,first.out,pool);drawDist(finals,pool,goal)}
+drawPath(first.hist,first.out,pool,goal);drawDist(finals,pool,goal)}
 $("run").onclick=run;$("avg").onclick=()=>{$("runs").value=1000;run()};run();
 </script></body></html>
