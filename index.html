@@ -45,6 +45,7 @@ for(let i=0;i<=4;i++){let v=min+(max-min)*i/4,y=Y(v);x.beginPath();x.moveTo(L,y)
 x.fillText("Balance ($)",6,16);x.fillStyle="#e6edf3";x.fillText("— Pool Balance  - - Starting Pool",L,16);
 x.strokeStyle="#8b949e";x.setLineDash([6,6]);x.beginPath();x.moveTo(L,Y(start));x.lineTo(L+pw,Y(start));x.stroke();x.setLineDash([]);
 if(isFinite(goal)){x.strokeStyle="#2ea043";x.beginPath();x.moveTo(L,Y(goal));x.lineTo(L+pw,Y(goal));x.stroke();x.fillStyle="#2ea043";x.fillText("Goal",L+pw-34,Y(goal)-4)}
+for(let i=0;i<=4;i++){let v=minX+(maxX-minX)*i/4,px=X(v);x.strokeStyle="#30363d";x.beginPath();x.moveTo(px,T);x.lineTo(px,T+ph);x.stroke();x.fillStyle="#9da7b3";x.fillText(Math.round(v),px-10,H-24)}
 x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();hist.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();x.lineWidth=1;
 // win/loss strip aligned: outcome i is game i+1, point hist[i+1]
 const sy=T+ph+10,cell=pw/Math.max(1,out.length);
@@ -77,6 +78,7 @@ function showTab(id){["results","prob","heat"].forEach(k=>$("tab-"+k).style.disp
 function lineChart(id,pts,xlabel,ylabel){const c=$(id),{x,W,H}=setup(c);const L=52,R=16,T=24,B=44,pw=W-L-R,ph=H-T-B;let minY=Math.min(...pts.map(p=>p[1]),0),maxY=Math.max(...pts.map(p=>p[1]),100);let minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0]));
 const X=v=>L+(v-minX)/((maxX-minX)||1)*pw,Y=v=>T+(maxY-v)/((maxY-minY)||1)*ph;x.font="13px Segoe UI";x.fillStyle="#9da7b3";x.strokeStyle="#30363d";
 for(let i=0;i<=10;i++){let v=minY+(maxY-minY)*i/10,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText(Math.round(v)+"%",14,y+4)}
+for(let i=0;i<=4;i++){let v=minX+(maxX-minX)*i/4,px=X(v);x.strokeStyle="#30363d";x.beginPath();x.moveTo(px,T);x.lineTo(px,T+ph);x.stroke();x.fillStyle="#9da7b3";x.fillText(Math.round(v),px-10,H-24)}
 x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.lineWidth=1;
 x.fillStyle="#9da7b3";let last=pts[pts.length-1];x.fillStyle="#e6edf3";x.fillText(last[1].toFixed(1)+"%",X(last[0])-36,Y(last[1])-6);x.fillStyle="#9da7b3";x.fillText(xlabel,L+pw/2-40,H-8);x.fillText(ylabel,6,16);x.fillText(minX,L,H-24);x.fillText(maxX,L+pw-30,H-24)}
 function heatmap(pool,bet){const c=$("heat"),{x,W,H}=setup(c);const ratios=[50,100,133,200,300];let tg=Math.max(50,(+$("goal").value)-(+$("pool").value));const goals=[tg/2,tg,tg*1.5,tg*2,tg*3].map(v=>Math.round(v));const L=90,T=36,cw=(W-L-20)/goals.length,ch=(H-T-50)/ratios.length;x.font="13px Segoe UI";
@@ -84,7 +86,7 @@ goals.forEach((g,i)=>{x.fillStyle="#9da7b3";x.fillText("$"+(pool+g),L+i*cw+8,24)
 ratios.forEach((r,j)=>{x.fillStyle="#9da7b3";x.fillText("$"+(r*bet),10,T+j*ch+ch/2);
 goals.forEach((g,i)=>{let wins=0,N=200;for(let k=0;k<N;k++)wins+=sim(r*bet,bet,r*bet+g).success;let pct=wins/N*100;
 x.fillStyle=pct>=60?"#2ea043":pct>=40?"#f59e0b":"#f85149";x.fillRect(L+i*cw+2,T+j*ch+2,cw-4,ch-4);
-x.fillStyle="#fff";x.fillText(pct.toFixed(0)+"%",L+i*cw+cw/2-14,T+j*ch+ch/2+4)})});
+x.fillStyle="#fff";x.fillText(pct.toFixed(0)+"%",L+i*cw+cw/2-14,T+j*ch+ch/2);x.font="11px Segoe UI";x.fillText(wins+"/"+N+" wins",L+i*cw+cw/2-24,T+j*ch+ch/2+16);x.font="13px Segoe UI"})});
 x.fillStyle="#9da7b3";x.fillText("Target Goal ($) →",L,H-10);x.save();x.translate(14,H/2);x.rotate(-Math.PI/2);x.fillText("Starting Pool ($)",-50,0);x.restore()}
 function run(){let pool=+$("pool").value,bet=+$("bet").value,runs=+$("runs").value;if($("mode").value!=="infinite"&&+$("goal").value<=pool)$("goal").value=pool+100;let goal=$("mode").value==="infinite"?Infinity:+$("goal").value;
 let finals=[],succ=0,above=0,below=0,sumG=0,sumMW=0,sumML=0,first=null,notes=[],games=[],cum=[];
