@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Martingale Craps (Pass Line) Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #263449;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 0.25rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.4rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .prefix {
+      position: absolute;
+      left: 0.85rem;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+      padding: 0.65rem 0.85rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-wrap.has-prefix input[type="number"] {
+      padding-left: 1.65rem;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.88rem;
+      min-height: 1.2em;
+    }
+
+    button#runBtn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1.75rem;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button#runBtn:hover {
+      background: var(--primary-hover);
+    }
+
+    button#runBtn:active {
+      transform: translateY(1px);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .metric-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.35rem;
+    }
+
+    .metric-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .text-success { color: var(--success); }
+    .text-danger { color: var(--danger); }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 28px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+    }
+
+    .bar-segment {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #ffffff;
+      transition: width 0.35s ease;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .bar-success { background: var(--success); }
+    .bar-failure { background: var(--danger); }
+
+    .bar-legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.65rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .table-wrap {
+      max-height: 320px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: #162032;
+      z-index: 1;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-hover);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-success {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .badge-failure {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .rules-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 0.25rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 1.25rem 0.75rem; }
+      .card { padding: 1.15rem; }
+      .actions { flex-direction: column; align-items: stretch; }
+      button#runBtn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Martingale Craps Simulator</h1>
+      <p>Monte Carlo simulation of Pass Line Craps using the Martingale betting strategy. Double after every loss, reset after every win.</p>
+    </header>
+
+    <!-- Controls Card -->
+    <section class="card" aria-label="Simulation parameters">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="bankroll">Starting Bankroll ($x)</label>
+          <div class="input-wrap has-prefix">
+            <span class="prefix">$</span>
+            <input type="number" id="bankroll" value="1000" min="1" step="10" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="baseBet">Base Bet ($y)</label>
+          <div class="input-wrap has-prefix">
+            <span class="prefix">$</span>
+            <input type="number" id="baseBet" value="10" min="1" step="1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="targetGoal">Target Goal ($z)</label>
+          <div class="input-wrap has-prefix">
+            <span class="prefix">$</span>
+            <input type="number" id="targetGoal" value="1500" min="2" step="10" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="numRuns">Number of Simulations</label>
+          <div class="input-wrap">
+            <input type="number" id="numRuns" value="1000" min="1" max="50000" step="100" />
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div id="errorMsg" class="error-msg" role="alert"></div>
+        <button id="runBtn" type="button">Run Simulation</button>
+      </div>
+    </section>
+
+    <!-- Results Dashboard -->
+    <div id="resultsArea" class="hidden" style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <!-- Summary Cards -->
+      <section class="metrics-grid" aria-label="Simulation summary">
+        <div class="metric-card">
+          <div class="metric-label">Total Successes</div>
+          <div id="successCount" class="metric-value text-success">0</div>
+          <div id="successPct" class="metric-sub">0.00%</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-label">Total Failures</div>
+          <div id="failureCount" class="metric-value text-danger">0</div>
+          <div id="failurePct" class="metric-sub">0.00%</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-label">Avg. Rounds / Run</div>
+          <div id="avgRounds" class="metric-value">0</div>
+          <div class="metric-sub">Pass Line decisions</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-label">Avg. Ending Bankroll</div>
+          <div id="avgBankroll" class="metric-value">$0.00</div>
+          <div id="netEv" class="metric-sub">Net EV: $0.00</div>
+        </div>
+      </section>
+
+      <!-- Stacked Bar Chart -->
+      <section class="card" aria-label="Success vs failure proportion">
+        <div class="section-title">
+          <span>Outcome Distribution</span>
+          <span id="runsLabel" style="font-size: 0.85rem; color: var(--text-muted);">1,000 runs</span>
+        </div>
+        <div class="bar-track" role="img" aria-label="Stacked bar showing proportion of successes vs failures">
+          <div id="barSuccess" class="bar-segment bar-success" style="width: 50%;"></div>
+          <div id="barFailure" class="bar-segment bar-failure" style="width: 50%;"></div>
+        </div>
+        <div class="bar-legend">
+          <div class="legend-item">
+            <span class="dot" style="background: var(--success);"></span>
+            <span id="legendSuccess">Success: 0 (0.0%)</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background: var(--danger);"></span>
+            <span id="legendFailure">Failure: 0 (0.0%)</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card"><div class="section-title"><span>Bankroll Path (sample run)</span></div><canvas id="pathChart" width="900" height="260" style="width:100%"></canvas></section>
+      <section class="card"><div class="section-title"><span>Final Bankroll Distribution</span></div><canvas id="distChart" width="900" height="260" style="width:100%"></canvas><p id="distStats" class="rules-note"></p></section>
+      <!-- Sample Run Log -->
+      <section class="card" aria-label="Sample simulation runs">
+        <div class="section-title">
+          <span>Sample Run Log</span>
+          <span style="font-size: 0.82rem; color: var(--text-muted);">First 10 runs</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Run #</th>
+                <th>Outcome</th>
+                <th>Rounds</th>
+                <th>Final Bankroll</th>
+              </tr>
+            </thead>
+            <tbody id="sampleLogBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <p class="rules-note">
+      Pass Line Rules: Come-out 7/11 wins, 2/3/12 loses, else sets point. Point phase repeats until point (win) or 7 (loss). Zero external dependencies.
+    </p>
+  </div>
+
+  <script>
+    // Roll two fair 6-sided dice and return their sum (2-12).
+    function rollTwoDice() {
+      const die1 = Math.floor(Math.random() * 6) + 1;
+      const die2 = Math.floor(Math.random() * 6) + 1;
+      return die1 + die2;
+    }
+
+    // Play a single round of Pass Line Craps.
+    // Returns true for a win, false for a loss.
+    function playPassLineRound() {
+      const comeOut = rollTwoDice();
+
+      // Natural wins on come-out roll
+      if (comeOut === 7 || comeOut === 11) {
+        return true;
+      }
+      // Craps loses on come-out roll
+      if (comeOut === 2 || comeOut === 3 || comeOut === 12) {
+        return false;
+      }
+
+      // Point phase: roll until either the point is hit (win) or a 7 is rolled (loss)
+      const point = comeOut;
+      while (true) {
+        const roll = rollTwoDice();
+        if (roll === point) {
+          return true;
+        }
+        if (roll === 7) {
+          return false;
+        }
+      }
+    }
+
+    // Run a single Martingale Craps simulation.
+    // Ends in success when bankroll >= targetGoal, or failure when bankroll < currentBet.
+    function runSingleSimulation(startBankroll, baseBet, targetGoal) {
+      let bankroll = startBankroll;
+      let currentBet = baseBet;
+      let rounds = 0; const history=[bankroll]; let wins=0,losses=0,winS=0,loseS=0,maxWin=0,maxLose=0,peak=bankroll;
+
+      while (bankroll < targetGoal && bankroll >= currentBet) {
+        rounds++;
+        const won = playPassLineRound();
+
+        if (won) {
+          bankroll += currentBet; wins++; winS++; loseS=0; maxWin=Math.max(maxWin,winS); peak=Math.max(peak,bankroll); currentBet = baseBet;
+        } else {
+          bankroll -= currentBet; losses++; loseS++; winS=0; maxLose=Math.max(maxLose,loseS); currentBet *= 2;
+        }
+        history.push(bankroll);
+      }
+
+      return { success: bankroll >= targetGoal, rounds, finalBankroll: bankroll, history, maxWin, maxLose, wins, losses, peak };
+    }
+
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(amount);
+    }
+
+    function executeSimulation() {
+      const bankrollInput = Number(document.getElementById("bankroll").value);
+      const baseBetInput = Number(document.getElementById("baseBet").value);
+      const targetGoalInput = Number(document.getElementById("targetGoal").value);
+      const numRunsInput = Math.floor(Number(document.getElementById("numRuns").value));
+      const errorEl = document.getElementById("errorMsg");
+
+      // Basic input validation
+      if (!Number.isFinite(bankrollInput) || bankrollInput <= 0) {
+        errorEl.textContent = "Starting bankroll must be greater than $0.";
+        return;
+      }
+      if (!Number.isFinite(baseBetInput) || baseBetInput <= 0) {
+        errorEl.textContent = "Base bet must be greater than $0.";
+        return;
+      }
+      if (baseBetInput > bankrollInput) {
+        errorEl.textContent = "Base bet cannot exceed the starting bankroll.";
+        return;
+      }
+      if (!Number.isFinite(targetGoalInput) || targetGoalInput <= bankrollInput) {
+        errorEl.textContent = "Target goal must be greater than the starting bankroll.";
+        return;
+      }
+      if (!Number.isFinite(numRunsInput) || numRunsInput < 1 || numRunsInput > 50000) {
+        errorEl.textContent = "Number of simulations must be between 1 and 50,000.";
+        return;
+      }
+
+      errorEl.textContent = "";
+
+      let successes = 0;
+      let failures = 0;
+      let totalRounds = 0;
+      let totalFinalBankroll = 0;
+      const sampleRuns = []; const finals=[]; let firstHistory=[]; let sumMaxWin=0,sumMaxLose=0;
+      const sampleLimit = 10;
+
+      for (let i = 1; i <= numRunsInput; i++) {
+        const result = runSingleSimulation(bankrollInput, baseBetInput, targetGoalInput);
+
+        if (result.success) {
+          successes++;
+        } else {
+          failures++;
+        }
+
+        totalRounds += result.rounds; finals.push(result.finalBankroll); if(i===1) firstHistory=result.history; sumMaxWin+=result.maxWin; sumMaxLose+=result.maxLose;
+        totalFinalBankroll += result.finalBankroll;
+
+        if (i <= sampleLimit) {
+          sampleRuns.push({
+            run: i,
+            success: result.success,
+            rounds: result.rounds,
+            finalBankroll: result.finalBankroll
+          });
+        }
+      }
+
+      const successRate = (successes / numRunsInput) * 100;
+      const failureRate = (failures / numRunsInput) * 100;
+      const avgRounds = totalRounds / numRunsInput;
+      const avgBankroll = totalFinalBankroll / numRunsInput;
+      const netEv = avgBankroll - bankrollInput;
+
+      // Update summary cards
+      document.getElementById("successCount").textContent = successes.toLocaleString();
+      document.getElementById("successPct").textContent = `${successRate.toFixed(2)}%`;
+
+      document.getElementById("failureCount").textContent = failures.toLocaleString();
+      document.getElementById("failurePct").textContent = `${failureRate.toFixed(2)}%`;
+
+      document.getElementById("avgRounds").textContent = avgRounds.toFixed(1);
+      document.getElementById("avgBankroll").textContent = formatCurrency(avgBankroll);
+
+      const evSign = netEv >= 0 ? "+" : "";
+      const netEvEl = document.getElementById("netEv");
+      netEvEl.textContent = `Net EV: ${evSign}${formatCurrency(netEv)}`;
+      netEvEl.className = `metric-sub ${netEv >= 0 ? "text-success" : "text-danger"}`;
+
+      // Update stacked bar chart
+      document.getElementById("runsLabel").textContent = `${numRunsInput.toLocaleString()} runs`;
+      const barSuccess = document.getElementById("barSuccess");
+      const barFailure = document.getElementById("barFailure");
+
+      barSuccess.style.width = `${successRate}%`;
+      barFailure.style.width = `${failureRate}%`;
+      barSuccess.textContent = successRate >= 10 ? `${successRate.toFixed(1)}%` : "";
+      barFailure.textContent = failureRate >= 10 ? `${failureRate.toFixed(1)}%` : "";
+
+      document.getElementById("legendSuccess").textContent =
+        `Success: ${successes.toLocaleString()} (${successRate.toFixed(1)}%)`;
+      document.getElementById("legendFailure").textContent =
+        `Failure: ${failures.toLocaleString()} (${failureRate.toFixed(1)}%)`;
+
+      // Update sample log table
+      const tbody = document.getElementById("sampleLogBody");
+      tbody.innerHTML = sampleRuns
+        .map(
+          (row) => `
+          <tr>
+            <td>#${row.run}</td>
+            <td>
+              <span class="badge ${row.success ? "badge-success" : "badge-failure"}">
+                ${row.success ? "Success" : "Failure"}
+              </span>
+            </td>
+            <td>${row.rounds.toLocaleString()}</td>
+            <td>${formatCurrency(row.finalBankroll)}</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      drawLine("pathChart", firstHistory, bankrollInput);
+      drawHist("distChart", finals);
+      finals.sort((a,b)=>a-b);
+      const median=finals[Math.floor(finals.length/2)], p10=finals[Math.floor(finals.length*0.1)], p90=finals[Math.floor(finals.length*0.9)];
+      document.getElementById("distStats").textContent=`Median ${formatCurrency(median)} · 10th pct ${formatCurrency(p10)} · 90th pct ${formatCurrency(p90)} · Avg longest win streak ${(sumMaxWin/numRunsInput).toFixed(2)} · Avg longest lose streak ${(sumMaxLose/numRunsInput).toFixed(2)} · Pass Line win rate 49.29% · House edge 1.41%`;
+      document.getElementById("resultsArea").classList.remove("hidden");
+    }
+
+    function drawLine(id,data,start){const c=document.getElementById(id),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);const min=Math.min(...data,start),max=Math.max(...data,start);x.strokeStyle="#64748b";x.setLineDash([6,6]);x.beginPath();const sy=c.height-((start-min)/(max-min||1))*c.height;x.moveTo(0,sy);x.lineTo(c.width,sy);x.stroke();x.setLineDash([]);x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();data.forEach((v,i)=>{const px=i/(data.length-1||1)*c.width,py=c.height-((v-min)/(max-min||1))*c.height;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();}
+    function drawHist(id,data){const c=document.getElementById(id),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);const min=Math.min(...data),max=Math.max(...data),bins=24,counts=Array(bins).fill(0);data.forEach(v=>counts[Math.min(bins-1,Math.floor((v-min)/(max-min||1)*bins))]++);const peak=Math.max(...counts);counts.forEach((n,i)=>{const w=c.width/bins,h=n/peak*c.height;x.fillStyle="#3b82f6";x.fillRect(i*w+2,c.height-h,w-4,h)});}
+    document.getElementById("runBtn").addEventListener("click", executeSimulation);
+
+    // Run once on load so the dashboard is immediately populated
+    window.addEventListener("DOMContentLoaded", executeSimulation);
+  </script>
+</body>
+</html>
