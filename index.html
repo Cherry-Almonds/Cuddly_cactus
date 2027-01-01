@@ -34,7 +34,7 @@ const $=id=>document.getElementById(id), fmt=n=>"$"+n.toLocaleString(undefined,{
 function cards(el,items){el.innerHTML=items.map(([k,v])=>`<div class="card"><small>${k}</small><div>${v}</div></div>`).join("")}
 function roll(){return Math.floor(Math.random()*6)+Math.floor(Math.random()*6)+2}
 function passLine(){let c=roll();if(c==7||c==11)return 1;if([2,3,12].includes(c))return 0;while(true){let r=roll();if(r==c){let odds=(c==4||c==10)?2:(c==5||c==9)?1.5:1.2;return document.getElementById("odds")?.checked?1+odds:1}if(r==7)return 0}}
-function sim(pool,bet,goal){let b=bet,g=0,w=0,l=0,ws=0,ls=0,mw=0,ml=0,peak=pool,hist=[pool],out=[];while(pool<goal&&pool>=b&&g<10000){g++;let pay=passLine();if(pay){pool+=b*pay;w++;ws++;ls=0;mw=Math.max(mw,ws);peak=Math.max(peak,pool);b=bet;out.push(1)}else{pool-=(document.getElementById("odds")?.checked?b*1.67:b);l++;ls++;ws=0;ml=Math.max(ml,ls);b*=2;out.push(-1)}hist.push(pool)}return{pool,g,w,l,mw,ml,peak,hist,out,success:pool>=goal,next:b}}
+function sim(pool,bet,goal){let b=bet,g=0,w=0,l=0,ws=0,ls=0,mw=0,ml=0,peak=pool,hist=[pool],out=[];while(pool<goal&&pool>=b&&g<10000){g++;let pay=passLine();if(pay){pool+=b*pay;w++;ws++;ls=0;mw=Math.max(mw,ws);peak=Math.max(peak,pool);b=bet;out.push(1)}else{pool-=(document.getElementById("odds")?.checked?b*1.67:b);l++;ls++;ws=0;ml=Math.max(ml,ls);b*=2;out.push(-1)}pool=Math.max(0,pool);hist.push(pool)}return{pool,g,w,l,mw,ml,peak,hist,out,success:pool>=goal,next:b}}
 
 function setup(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1,W=Math.max(300,r.width),H=Math.max(260,r.height);c.width=W*d;c.height=H*d;const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);return{x,W,H}}
 function drawPath(hist,out,start,goal){const c=$("path"),{x,W,H}=setup(c);const L=64,R=16,T=28,B=64,pw=W-L-R,ph=H-T-B-34;
@@ -83,11 +83,11 @@ x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>i?x.lineT
 x.fillStyle="#9da7b3";let last=pts[pts.length-1];x.fillStyle="#e6edf3";x.fillText(last[1].toFixed(1)+"%",X(last[0])-36,Y(last[1])-6);x.fillStyle="#9da7b3";x.fillText(xlabel,L+pw/2-40,H-8);x.fillText(ylabel,6,16);}
 function heatmap(pool,bet){const c=$("heat"),{x,W,H}=setup(c);const ratios=[50,100,133,200,300];let tg=Math.max(50,(+$("goal").value)-(+$("pool").value));const goals=[tg/2,tg,tg*1.5,tg*2,tg*3].map(v=>Math.round(v));const L=120,T=36,cw=(W-L-20)/goals.length,ch=(H-T-50)/ratios.length;x.font="13px Segoe UI";
 goals.forEach((g,i)=>{x.fillStyle="#9da7b3";x.fillText("$"+(pool+g),L+i*cw+8,24)});
-ratios.forEach((r,j)=>{x.fillStyle="#9da7b3";x.fillText("$"+(r*bet),10,T+j*ch+ch/2);
+ratios.forEach((r,j)=>{x.fillStyle="#9da7b3";x.fillText("$"+(r*bet),34,T+j*ch+ch/2);
 goals.forEach((g,i)=>{let wins=0,N=1000;for(let k=0;k<N;k++)wins+=sim(r*bet,bet,r*bet+g).success;let pct=wins/N*100;
 x.fillStyle=pct>=60?"#2ea043":pct>=40?"#f59e0b":"#f85149";x.fillRect(L+i*cw+2,T+j*ch+2,cw-4,ch-4);
-x.fillStyle="#fff";x.fillText(pct.toFixed(0)+"%",L+i*cw+cw/2-14,T+j*ch+ch/2);x.font="11px Segoe UI";x.fillText(wins+"/"+N+" sampled",L+i*cw+cw/2-24,T+j*ch+ch/2+16);x.font="13px Segoe UI"})});
-x.fillStyle="#9da7b3";x.fillText("Target Goal ($) →",L,H-10);x.save();x.translate(14,H/2);x.rotate(-Math.PI/2);x.fillText("Starting Pool ($)",-50,0);x.restore()}
+x.fillStyle="#fff";x.fillText(pct.toFixed(0)+"%",L+i*cw+cw/2-14,T+j*ch+ch/2);x.font="11px Segoe UI";x.fillText(wins+"/1000",L+i*cw+cw/2-20,T+j*ch+ch/2+16);x.font="13px Segoe UI"})});
+x.fillStyle="#9da7b3";x.fillText("Target Goal ($) →",L,H-10);x.save();x.translate(12,H/2);x.rotate(-Math.PI/2);x.fillText("Starting Pool ($)",-50,0);x.restore()}
 function run(){let pool=+$("pool").value,bet=+$("bet").value,runs=+$("runs").value;if($("mode").value!=="infinite"&&+$("goal").value<=pool)$("goal").value=pool+100;let goal=$("mode").value==="infinite"?Infinity:+$("goal").value;
 let finals=[],succ=0,above=0,below=0,sumG=0,sumMW=0,sumML=0,first=null,notes=[],games=[],cum=[];
 for(let i=0;i<runs;i++){let r=sim(pool,bet,goal);if(!first)first=r;finals.push(r.pool);succ+=r.success;above+=r.pool>pool;below+=r.pool<pool;sumG+=r.g;games.push(r.g);cum.push([i+1,succ/(i+1)*100]);sumMW+=r.mw;sumML+=r.ml;if(r.pool>pool&&notes.length<20)notes.push(`Run #${i+1}: +${fmt(r.pool-pool)} (${fmt(r.pool)} vs ${fmt(pool)}, peak ${fmt(r.peak)}) | ${r.g}g | W/L ${r.mw}/${r.ml}`)}
