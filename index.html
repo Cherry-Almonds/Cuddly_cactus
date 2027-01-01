@@ -34,11 +34,11 @@
       color: var(--text);
       min-height: 100vh;
       line-height: 1.5;
-      padding: 2rem 1rem;
+      padding: 1rem;
     }
 
     .container {
-      max-width: 960px;
+      max-width: 1400px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -431,28 +431,9 @@
         </div>
       </section>
 
-      <section class="card"><div class="section-title"><span>Bankroll Path (sample run)</span></div><canvas id="pathChart" width="900" height="260" style="width:100%"></canvas></section>
-      <section class="card"><div class="section-title"><span>Final Bankroll Distribution</span></div><canvas id="distChart" width="900" height="260" style="width:100%"></canvas><p id="distStats" class="rules-note"></p></section>
-      <!-- Sample Run Log -->
-      <section class="card" aria-label="Sample simulation runs">
-        <div class="section-title">
-          <span>Sample Run Log</span>
-          <span style="font-size: 0.82rem; color: var(--text-muted);">First 10 runs</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Run #</th>
-                <th>Outcome</th>
-                <th>Rounds</th>
-                <th>Final Bankroll</th>
-              </tr>
-            </thead>
-            <tbody id="sampleLogBody"></tbody>
-          </table>
-        </div>
-      </section>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem"><section class="card"><div class="section-title"><span>Bankroll Path (sample run)</span></div><canvas id="pathChart" width="900" height="260" style="width:100%"></canvas></section>
+      <section class="card"><div class="section-title"><span>Final Bankroll Distribution</span></div><canvas id="distChart" width="900" height="260" style="width:100%"></canvas><p id="distStats" class="rules-note"></p></section></div>
+      
     </div>
 
     <p class="rules-note">
@@ -649,7 +630,7 @@
       document.getElementById("resultsArea").classList.remove("hidden");
     }
 
-    function drawLine(id,data,start){const c=document.getElementById(id),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);const min=Math.min(...data,start),max=Math.max(...data,start);x.strokeStyle="#64748b";x.setLineDash([6,6]);x.beginPath();const sy=c.height-((start-min)/(max-min||1))*c.height;x.moveTo(0,sy);x.lineTo(c.width,sy);x.stroke();x.setLineDash([]);x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();data.forEach((v,i)=>{const px=i/(data.length-1||1)*c.width,py=c.height-((v-min)/(max-min||1))*c.height;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();}
+    function drawLine(id,data,start){const c=document.getElementById(id),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);const min=Math.min(...data,start),max=Math.max(...data,start);x.strokeStyle="#64748b";x.setLineDash([6,6]);x.beginPath();const sy=c.height-((start-min)/(max-min||1))*c.height;x.moveTo(0,sy);x.lineTo(c.width,sy);x.stroke();x.setLineDash([]);x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();data.forEach((v,i)=>{const px=i/(data.length-1||1)*c.width,py=c.height-((v-min)/(max-min||1))*c.height;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();x.fillStyle="#e6edf3";x.fillText("Pool Balance",10,16);x.fillText("Starting Pool - -",120,16);x.fillText("Games Played →",c.width-110,c.height-8);x.fillText("$"+Math.round(max),10,32);x.fillText("$"+Math.round(min),10,c.height-8);}
     function drawHist(id,data){const c=document.getElementById(id),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);const min=Math.min(...data),max=Math.max(...data),bins=24,counts=Array(bins).fill(0);data.forEach(v=>counts[Math.min(bins-1,Math.floor((v-min)/(max-min||1)*bins))]++);const peak=Math.max(...counts);counts.forEach((n,i)=>{const w=c.width/bins,h=n/peak*c.height;x.fillStyle="#3b82f6";x.fillRect(i*w+2,c.height-h,w-4,h)});}
     document.getElementById("runBtn").addEventListener("click", executeSimulation);
 
