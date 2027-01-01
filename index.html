@@ -83,12 +83,12 @@ for(let i=0;i<=4;i++){let v=minX+(maxX-minX)*i/4,px=X(v);x.strokeStyle="#30363d"
 x.strokeStyle="#58a6ff";x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.lineWidth=1;
 x.fillStyle="#9da7b3";let last=pts[pts.length-1];x.fillStyle="#e6edf3";x.fillText(last[1].toFixed(1)+"%",X(last[0])-36,Y(last[1])-6);x.fillStyle="#9da7b3";x.fillText(xlabel,L+pw/2-40,H-8);x.fillText(ylabel,6,16);}
 function heatmap(pool,bet){const c=$("heat"),{x,W,H}=setup(c);const ratios=[50,100,133,200,300];let tg=Math.max(50,(+$("goal").value)-(+$("pool").value));const goals=[tg/2,tg,tg*1.5,tg*2,tg*3].map(v=>Math.round(v));const L=120,T=36,cw=(W-L-20)/goals.length,ch=(H-T-50)/ratios.length;x.font="13px Segoe UI";
-goals.forEach((g,i)=>{x.fillStyle="#9da7b3";x.fillText("$"+(pool+g),L+i*cw+8,24)});
+goals.forEach((g,i)=>{x.fillStyle="#9da7b3";x.fillText("+$"+g,L+i*cw+8,24)});
 ratios.forEach((r,j)=>{x.fillStyle="#9da7b3";x.fillText("$"+(r*bet),34,T+j*ch+ch/2);
 window._cells=[];goals.forEach((g,i)=>{let wins=0,N=1000;for(let k=0;k<N;k++)wins+=sim(r*bet,bet,r*bet+g).success;let pct=wins/N*100;
-window._cells.push({pool:r*bet,goal:pool+g,pct,wins});x.fillStyle=pct>=60?"#2ea043":pct>=40?"#f59e0b":"#f85149";x.fillRect(L+i*cw+2,T+j*ch+2,cw-4,ch-4);
+window._cells.push({pool:r*bet,goal:pool+g,pct,wins});x.fillStyle=pct>=89?"#2ea043":pct>=70?"#a3e635":pct>=50?"#f59e0b":pct>=30?"#f97316":"#f85149";x.fillRect(L+i*cw+2,T+j*ch+2,cw-4,ch-4);
 x.fillStyle="#fff";x.fillText(pct.toFixed(0)+"%",L+i*cw+cw/2-14,T+j*ch+ch/2);x.font="11px Segoe UI";x.fillText(wins+"/1000",L+i*cw+cw/2-20,T+j*ch+ch/2+16);x.font="13px Segoe UI"})});
-x.fillStyle="#9da7b3";x.fillText("Target Goal ($) →",L,H-10);x.save();x.translate(12,H/2);x.rotate(-Math.PI/2);x.fillText("Starting Pool ($)",-50,0);x.restore()}
+x.fillStyle="#9da7b3";x.fillText("Goal Increase ($) →  Green 89-100% · Amber 50-88% · Red <50%",L,H-10);x.save();x.translate(12,H/2);x.rotate(-Math.PI/2);x.fillText("Starting Pool ($)",-50,0);x.restore()}
 function run(){let pool=+$("pool").value,bet=+$("bet").value,runs=+$("runs").value;if($("mode").value!=="infinite"&&+$("goal").value<=pool)$("goal").value=pool+100;let goal=$("mode").value==="infinite"?Infinity:+$("goal").value;
 let finals=[],succ=0,above=0,below=0,sumG=0,sumMW=0,sumML=0,first=null,notes=[],games=[],cum=[];
 for(let i=0;i<runs;i++){let r=sim(pool,bet,goal);if(!first)first=r;finals.push(r.pool);succ+=r.success;above+=r.pool>pool;below+=r.pool<pool;sumG+=r.g;games.push(r.g);cum.push([i+1,succ/(i+1)*100]);sumMW+=r.mw;sumML+=r.ml;if(r.pool>pool&&notes.length<20)notes.push(`Run #${i+1}: +${fmt(r.pool-pool)} (${fmt(r.pool)} vs ${fmt(pool)}, peak ${fmt(r.peak)}) | ${r.g}g | W/L ${r.mw}/${r.ml}`)}
